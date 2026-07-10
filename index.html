@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🦉 DuoOS - Kviz Operativni Sistemi</title>
+    <style>
+        :root {
+            --zelena: #58CC02;
+            --plava: #1CB0F6;
+            --crvena: #FF4B4B;
+            --siva: #E5E5E5;
+            --tamno-siva: #3C3C3C;
+        }
+        * { box-sizing: border-box; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+        body { background-color: #FFFFFF; color: var(--tamno-siva); margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .kviz-kontejner { width: 100%; max-width: 500px; display: flex; flex-direction: column; }
+        .status-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; font-weight: bold; }
+        .progres { color: var(--plava); font-size: 1.1rem; }
+        .zivoti { color: var(--crvena); font-size: 1.1rem; }
+        .linija { height: 2px; background-color: var(--siva); margin-bottom: 20px; }
+        .pitanje { font-size: 1.3rem; font-weight: bold; margin-bottom: 25px; line-height: 1.4; }
+        .opcija-btn { width: 100%; text-align: left; background: #FFFFFF; border: 2px solid var(--siva); border-radius: 12px; padding: 15px; margin-bottom: 12px; font-size: 1rem; cursor: pointer; transition: all 0.2s; color: var(--tamno-siva); }
+        .opcija-btn:active { transform: scale(0.98); }
+        .tacno { background-color: #E8F5E9 !important; border-color: var(--zelena) !important; color: var(--zelena) !important; font-weight: bold; }
+        .netacno { background-color: #FFEBEE !important; border-color: var(--crvena) !important; color: var(--crvena) !important; font-weight: bold; }
+        .feedback { text-align: center; font-style: italic; margin: 15px 0; min-height: 40px; font-size: 1.1rem; }
+        .dalje-btn { width: 100%; background-color: var(--zelena); color: white; border: none; border-radius: 12px; padding: 15px; font-size: 1.2rem; font-weight: bold; cursor: pointer; display: none; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+
+<div class="kviz-kontejner">
+    <div class="status-bar">
+        <div class="progres" id="progres">Pitanje: 1/36</div>
+        <div class="zivoti" id="zivoti">❤️ ❤️ ❤️</div>
+    </div>
+    <div class="linija"></div>
+    
+    <div class="pitanje" id="pitanje-tekst">Učitavanje pitanja...</div>
+    <div id="opcije-kontejner"></div>
+    
+    <div class="feedback" id="feedback-tekst"></div>
+    <button class="dalje-btn" id="dalje-gumb" onclick="sljedecePitanje()">Nastavi</button>
+</div>
+
+<script>
+const pitanjaBaza = [
+    { pitanje: "1. Navedite definiciju operativnog sistema.", opcije: ["A) Hardverski sklop koji povezuje procesor i radnu memoriju.", "B) Skup manuelnih i automatskih procedura kojima se osigurava optimalno dijeljenje resursa.", "C) Programski jezik koji služi za prevođenje mašinskog koda.", "D) Bilo koji aplikativni softver namijenjen krajnjem korisniku."], tacan: "B" },
+    { pitanje: "2. Koje osnovne ciljeve operativni sistem mora postići u posredovanju između korisnika i računarskog sistema?", opcije: ["A) Isključivo povećati brzinu interneta i grafičke kartice.", "B) Izvršavati korisničke programe, učiniti sistem podesnijim i omogućiti efikasnije korištenje hardvera.", "C) Onemogućiti bilo kakav pristup hardveru od strane aplikacija.", "D) Zamijeniti ulogu centralnog procesora."], tacan: "B" },
+    { pitanje: "3. Koje poslove obavlja operativni sistem?", opcije: ["A) Samo formatiranje magnetnih diskova i čišćenje keš memorije.", "B) Upravlja sastavnim dijelovima računara i stvara pristupačno radno okruženje (pretvara bitove u datoteke i procese).", "C) Prebacuje intelektualni rad isključivo na prenosive medije.", "D) Prevodi programe pisane u C-u na asemblerski jezik."], tacan: "B" },
+    { pitanje: "4. Koje su osnovne funkcije operativnog sistema?", opcije: ["A) Dijeljenje resursa, upravljanje poslovima, U/I operacijama, greškama/prekidima, zaštita, interfejs i obračun resursa.", "B) Isključivo kompajliranje koda i optimizacija napona procesora.", "C) Povećanje fizičkog kapaciteta memorije i brisanje registra.", "D) Generisanje isključivo implicitnih metoda adresiranja."], tacan: "A" },
+    { pitanje: "5. Navedite elemente Von Neumanovog modela računara.", opcije: ["A) Registar, keš, glavna memorija i magnetni disk.", "B) Aritmetičko logička jedinica, programska kontrolna jedinica, glavna memorija i U/I uređaji.", "C) Monolitna jezgra, mikrojezgra i hibridna jezgra.", "D) Korisnički režim, sistemski režim i bit režima."], tacan: "B" },
+    { pitanje: "6. Šta je od ponuđenog tačan opis keš memorije (Cache)?", opcije: ["A) Dio centralnog procesora sa najmanjim brojem registara.", "B) Uređaj za pohranu između CPU i glavne memorije, spada u brze memorije i tu se pohranjuje posljednje korištena informacija.", "C) Poluprovodnička memorija koja je relativno sporija i sa kojom procesor radi direktno.", "D) Prenosivi medij koji služi za čuvanje podataka koji se trenutno ne koriste."], tacan: "B" },
+    { pitanje: "7. Koji registar procesora sadrži adresu instrukcije koja se treba izvršiti i ažurira se tokom faze pribavljanja?", opcije: ["A) Registar instrukcije (IR)", "B) Registar memorijskih adresa (MAR)", "C) Programski brojač (Program Counter, PC)", "D) Registar memorijskog bafera (MBR)"], tacan: "C" },
+    { pitanje: "8. Kod kojeg načina adresiranja operand nije eksplicitno zadat već se njegova adresa podrazumijeva i određena je kodom instrukcije?", opcije: ["A) Neposredno adresiranje", "B) Implicitno adresiranje", "C) Direktno memorijsko adresiranje", "D) Indirektno adresiranje registrom"], tacan: "B" },
+    { pitanje: "9. Navedite osnovne karakteristike operativnih sistema.", opcije: ["A) Dijeljenje resursa, konkurentnost, postojanje dugotrajne memorije, determinizam (izvršavanje) i nedeterminizam (opterećenje).", "B) Isključivo asimetrično multiprocesiranje i monolitna struktura.", "C) Fiksni vremenski kvantumi bez mogućnosti prekida rada sata.", "D) Izvršavanje isključivo u korisničkom režimu rada (user mode)."], tacan: "A" },
+    { pitanje: "10. Kako se definišu efikasnost (e) i premašenje (o / overhead) operativnog sistema?", opcije: ["A) e = t_ukupno/t_korisno; o = t_ukupno/t_održavanje.", "B) e = t_korisno/t_ukupno; o = t_održavanje/t_ukupno.", "C) e = t_održavanje/t_korisno; o = t_korisno/t_održavanje.", "D) Obje vrijednosti moraju biti veće od 1 u svakom trenutku."], tacan: "B" },
+    { pitanje: "11. Šta je multiprogramiranje?", opcije: ["A) Tehnika pisanja koda na više jezika istovremeno.", "B) Tehnika gdje se memorija dijeli na particije u koje se učitavaju različiti poslovi kako bi se procesor stalno koristio dok jedan čeka U/I.", "C) Pokretanje više virtuelnih mašina na jednom serveru.", "D) Isključivo prelazak iz korisničkog u sistemski režim rada."], tacan: "B" },
+    { pitanje: "12. Zašto se operativni sistemi najčešće pišu na programskom jeziku C?", opcije: ["A) Jer C ima ugrađen grafički interfejs (GUI) za jednokorisničke sisteme.", "B) Jer se izvorni kod brže piše, kompaktniji je, čitljiviji (lakše otklanjanje grešaka) i lakše se prenosi na drugu arhitekturu.", "C) Zato što onemogućava korištenje privilegovanih instrukcija.", "D) Zato što ne podržava sistemske pozive i prekide."], tacan: "B" },
+    { pitanje: "13. U kom slučaju se može dozvoliti da OS 'pregazi' princip visoke efikasnosti i optereti resurse?", opcije: ["A) Kod sistema za rad u realnom vremenu (real-time).", "B) Na jednokorisničkim sistemima uvođenjem GUI-ja, jer on optimizuje interakciju između korisnika i sistema.", "C) Kod asimetričnog multiprocesiranja na velikim sistemima.", "D) Prilikom izvršavanja instrukcije očitavanja sistemskog časovnika."], tacan: "B" },
+    { pitanje: "14. Zašto ne postoje višekorisnički jednoprocesni operativni sistemi?", opcije: ["A) Zato što višekorisnički sistemi zahtijevaju paralelno ili kvaziparalelno izvršavanje procesa, što na jednoprocesnim OS nije moguće.", "B) Jer korisnici ne mogu dijeliti isti magnetni disk.", "C) Zato što C jezik ne podržava takvu arhitekturu.", "D) Zbog nemogućnosti uvođenja bita režima (mode bit)."], tacan: "A" },
+    { pitanje: "15. Koji je primjer jednokorisničkog višeprocesnog operativnog sistema?", opcije: ["A) MS-DOS", "B) OS/2, Microsoft Windows 3.x/9x/ME", "C) UNIX", "D) Microsoft Windows 2003 sa terminalskim uslugama"], tacan: "B" },
+    { bridge: "", pitanje: "16. Koja je ključna karakteristika operativnih sistema sa dijeljenjem vremena (time-sharing)?", opcije: ["A) Korisnici predaju poslove i nemaju mogućnost komuniciranja sa svojim poslom.", "B) Svakom korisničkom programu dodjeljuje se jedan kvantum vremena CPU-a, nakon čega se proces prekida i ide na sljedeći u redu.", "C) Sistem prima informacije sa senzora i daje odziv u strogom vremenskom intervalu.", "D) Dijeli zadatke obrade na veći broj procesora koji ne dijele memoriju."], tacan: "B" },
+    { pitanje: "17. Koje funkcionalne grupe programa čine operativni sistem?", opcije: ["A) Upravljanje procesorom, memorijom, U/I, podacima (datotekama), sekundarnom memorijom, umrežavanje, zaštita i korisnički interfejs.", "B) Isključivo asembleri, kompajleri, interpretatori i tekstualni editori.", "C) Registri, keš memorije, magnetni diskovi i prenosivi mediji.", "D) Algoritmi Prvi-Došao-Prvi-Uslužen i Round Robin."], tacan: "A" },
+    { pitanje: "18. Šta je kvantum?", opcije: ["A) Adresa lokacije u glavnoj memoriji odakle se podatak pribavlja.", "B) Unaprijed određeni vremenski interval po čijem isteku aktivni proces prepušta procesor spremnom procesu istog prioriteta.", "C) Skup instrukcija koje se mogu izvršiti isključivo u korisničkom režimu.", "D) Odnos vremena u kojem procesor radi za korisnika i ukupnog vremena."], tacan: "B" },
+    { pitanje: "19. Šta izaziva obradu prekida sata nakon isticanja kvantuma?", opcije: ["A) Trajno uništavanje i brisanje procesa iz memorije.", "B) Prevođenje aktivnog procesa u stanje 'spreman' i preključivanje procesora na onaj koji je najduže u stanju 'spreman'.", "C) Automatski prelazak sistema u asimetrični režim rada.", "D) Promjenu bita režima sa 0 na 1 bez učešća hardvera."], tacan: "B" },
+    { pitanje: "20. Koji prelazi su mogući između stanja procesa?", opcije: ["A) spreman -> čeka; čeka -> aktivan", "B) aktivan -> spreman; aktivan -> čeka; čeka -> spreman", "C) aktivan -> završen; spreman -> čeka; čeka -> aktivan", "D) Nije moguć nijedan prelaz bez sistemskog poziva."], tacan: "B" },
+    { pitanje: "21. Koji prelazi NISU mogući između stanja procesa?", opcije: ["A) aktivan -> spreman; čeka -> spreman", "B) spreman -> čeka; čeka -> aktivan", "C) aktivan -> čeka", "D) Svi prelazi su uvijek dozvoljeni."], tacan: "B" },
+    { pitanje: "22. Koja je osnovna razlika između upitnih i transakcionih sistema?", opcije: ["A) Upitni sistemi koriste monolitnu arhitekturu, a transakcioni mikrojezgro.", "B) Krajnji korisnici upitnih sistema ne mijenjaju sadržaj baze podataka, dok ga korisnici transakcionih sistema mijenjaju često.", "C) Transakcioni sistemi rade isključivo u realnom vremenu na jednom serveru.", "D) Upitni sistemi ne podržavaju višekorisnički rad."], tacan: "B" },
+    { pitanje: "23. U kom slučaju se korištenje sistema s dijeljenjem vremena smatra boljim rješenjem od personalnog računara?", opcije: ["A) Kada je potrebno obezbijediti dijeljenje istih resursa između većeg broja korisnika ili kada su zadaci obrade preveliki za PC.", "B) Kada korisnik želi isključivo grafički korisnički interfejs (GUI).", "C) Kada se sistem mora izvršavati u čistom korisničkom režimu bez prekida.", "D) Kada je pouzdanost jedini kriterij projektovanja hardvera."], tacan: "A" },
+    { pitanje: "24. Koji od navedenih spada u osnovne metode raspoređivanja procesa?", opcije: ["A) Prvi-Došao-Prvi-Uslužen, Raspoređivanje po prioritetima, Najkraći proces, Najkraće preostalo vrijeme, Round robin, itd.", "B) Monolitni, Slojeviti, Simetrični i Asimetrični.", "C) Direktni, Indirektni, Neposredni i Razlaganje.", "D) Korisnički režim, Nadzorni režim i Monitor virtuelnih mašina."], tacan: "A" },
+    { pitanje: "25. Koja je razlika između simetričnog (SMP) i asimetričnog multiprocesiranja?", opcije: ["A) U SMP-u postoji odnos nadređen/podređen, dok su u asimetričnom svi procesori ravnopravni.", "B) U SMP-u svi procesori su ravnopravni i izvršavaju istu kopiju OS-a; u asimetričnom glavni procesor (master) kontroliše i dodjeljuje poslove ostalima (slaves).", "C) SMP koristi isključivo mikrojezgro, a asimetrično monolitnu strukturu.", "D) Asimetrično multiprocesiranje ne dozvoljava komunikaciju među procesorima."], tacan: "B" },
+    { pitanje: "26. Koji je osnovni problem karakterističan za projektovanje real-time (u realnom vremenu) operativnih sistema?", opcije: ["A) Nemogućnost pisanja koda u programskom jeziku C.", "B) Obezbjeđivanje algoritama raspoređivanja tako da odziv sistema ne premaši propisana vremenska ograničenja (krah sistema).", "C) Preveliko opterećenje memorije zbog uvođenja GUI interfejsa.", "D) Sinhronizacija isključivo simetričnih servera u budnom stanju."], tacan: "B" },
+    { pitanje: "27. Kako se mogu udružiti četiri servera ukoliko je potrebno obezbijediti VISOKU POUZDANOST?", opcije: ["A) Simetrično: svi serveri su aktivni i istovremeno izvršavaju aplikaciju.", "B) Asimetrično: jedan čvor opslužuje zahtjeve, dok su ostali u budnom, ali neaktivnom stanju i preuzimaju rad u slučaju otkaza.", "C) Monolitno: svi serveri se spajaju u jedno fizičko mikrojezgro.", "D) Dijeljenjem vremena preko fiksnih kvantuma sata."], tacan: "B" },
+    { pitanje: "28. Zašto se u teorijskom modelu OS sloj upravljanja datotekama nalazi iznad slojeva upravljanja U/I i upravljanja memorijom?", opcije: ["A) Zato što datoteke ne koriste resurse radne memorije.", "B) Datoteke se nalaze na uređajima masovne memorije (memorije velikog kapaciteta), a to je U/I sloj, pa moraju biti iznad njega.", "C) Zato što je to najviši sloj (Layer N) koji predstavlja korisnički interfejs.", "D) Zbog lakšeg prebacivanja iz korisničkog u sistemski režim."], tacan: "B" },
+    { pitanje: "29. Koja je razlika između monolitnih i hijerarhijskih (slojevitih) operativnih sistema?", opcije: ["A) Monolitni sistem ima mikrojezgro, a hijerarhijski se sastoji od negrupisanih procedura.", "B) Monolitni se sastoji od skupa negrupisanih procedura bez hijerarhije; slojeviti se dijeli na slojeve gdje svaki ima tačnu funkciju i koristi servise nižih slojeva.", "C) Hijerarhijski sistemi se izvršavaju samo na asimetričnim multiprocesorskim serverima.", "D) Nema nikakve razlike u strukturi koda."], tacan: "B" },
+    { pitanje: "30. Koja je osnovna karakteristika operativnih sistema sa arhitekturom mikrojezgra?", opcije: ["A) Sve funkcije se izvršavaju isključivo u sistemskom režimu unutar jedne velike procedure.", "B) Minimalno, pouzdano jezgro visokih performansi, dok se druge funkcije potiskuju u korisnički prostor kao zasebni moduli (message passing).", "C) Potpuno odsustvo bita režima (mode bit) u hardveru.", "D) Nemogućnost korištenja mrežnih protokola i distribuirane obrade."], tacan: "B" },
+    { pitanje: "31. Kako razdvajanje korisničkog (user) i sistemskog (kernel) režima funkcioniše kao zaštita sistema?", opcije: ["A) Korisnički programi se izvršavaju brže jer imaju pristup registrima MAR i MBR.", "B) Bit režima (0 za monitor, 1 za user) sprječava korisničke programe da izvršavaju privilegovane instrukcije i uspostave kontrolu nad računarom.", "C) Automatski briše memoriju u slučaju pojave bilo kakve softverske greške.", "D) Onemogućava prelazak sistema u simetrično multiprocesiranje."], tacan: "B" },
+    { pitanje: "32. Koja od sljedećih instrukcija NE MORA biti privilegovana?", opcije: ["A) Postavljanje vrijednosti tajmera", "B) Očitavanje sistemskog časovnika", "C) Brisanje memorije", "D) Isključivanje prekida"], tacan: "B" },
+    { pitanje: "33. Koje od navedenih instrukcija MORAJU biti privilegovane da se ne naruši zaštita sistema?", opcije: ["A) Očitavanje sistemskog časovnika i prelazak u korisnički režim.", "B) Prelazak u sistemski režim, čitanje/upis u zaštićenu memoriju i sprečavanje prekida koji izaziva tajmer.", "C) Isključivo prihvatanje instrukcije iz slobodne memorije.", "D) Nijedna instrukcija ne mora biti privilegovana u slojevitoj arhitekturi."], tacan: "B" },
+    { pitanje: "34. Koja je uloga sistemskih poziva?", opcije: ["A) Omogućavaju procesima u korisničkom režimu da zatraže uslugu OS-a (izvršenje privilegovanih instrukcija) putem sistema prekida.", "B) Služe za direktnu komunikaciju između perifernih uređaja bez učešća jezgra.", "C) Koriste se isključivo za prelazak iz simetričnog u asimetrični režim rada.", "D) Omogućavaju krajnjem korisniku da ručno mijenja Programski brojač (PC)."], tacan: "A" },
+    { pitanje: "35. Koja je uloga sistemskih programa?", opcije: ["A) Oni obezbjeđuju hardversku vezu između keš memorije i registara.", "B) Pomoću sistemskih poziva obezbjeđuju osnovnu funkcionalnost korisnicima (kopiranje datoteka, rad sa U/I uređajima) za učestale zadatke.", "C) Služe za definisanje matematičkih formula efikasnosti operativnog sistema.", "D) To su programi koje piše isključivo krajnji korisnik u mašinskom jeziku."], tacan: "B" },
+    { pitanje: "36. Kako virtuelna mašina odgovara na sistemske pozive?", opcije: ["A) Ignoriše ih i prosljeđuje direktno hardveru bez ikakve modifikacije.", "B) Pozive primaju odgovarajući OS-ovi, a hardverske operacije prema virtuelnim mašinama prihvata monitor virtuelnih mašina i realizuje ih u skladu sa hardverom.", "C) Automatski prebacuje bit režima sa 0 na 1 i obustavlja rad sata.", "D) Zahtijeva pokretanje isključivo u monolitnoj strukturi operativnog sistema."], tacan: "B" }
+];
+
+const tacnePoruke = ["✨ Odlično! Samo tako nastavi!", "🎯 Pogodak!", "🦉 Duo je ponosan na tebe!", "💪 Nevjerovatno, tačno!"];
+const netacnePoruke = ["😢 Ups! Uči se na greškama.", "💡 Blizu si!", "🦉 Duo kaže: Pogledaj bilješke!"];
+
+let zivoti = 3;
+let trenutniIndeks = 0;
+let pitanja = [...pitanjaBaza].sort(() => Math.random() - 0.5);
+
+function prikaziPitanje() {
+    document.getElementById("dalje-gumb").style.display = "none";
+    document.getElementById("feedback-tekst").innerText = "";
+    document.getElementById("feedback-tekst").style.color = "var(--tamno-siva)";
+    
+    let p = pitanja[trenutniIndeks];
+    document.getElementById("progres").innerText = `Pitanje: ${trenutniIndeks + 1}/${pitanja.length}`;
+    document.getElementById("pitanje-tekst").innerText = p.pitanje;
+    
+    let kontejner = document.getElementById("opcije-kontejner");
+    kontejner.innerHTML = "";
+    
+    p.opcije.forEach(opcija => {
+        let btn = document.createElement("button");
+        btn.className = "opcija-btn";
+        btn.innerText = opcija;
+        btn.onclick = () => provjeriOdgovor(btn, opcija.charAt(0));
+        kontejner.appendChild(btn);
+    });
+}
+
+function provjeriOdgovor(gumb, odabranoSlovo) {
+    let p = pitanja[trenutniIndeks];
+    let gumbi = document.querySelectorAll(".opcija-btn");
+    
+    gumbi.forEach(b => b.disabled = true);
+    
+    if (odabranoSlovo === p.tacan) {
+        gumb.classList.add("tacno");
+        document.getElementById("feedback-tekst").innerText = tacnePoruke[Math.floor(Math.random() * tacnePoruke.length)];
+        document.getElementById("feedback-tekst").style.color = "var(--zelena)";
+    } else {
+        gumb.classList.add("netacno");
+        gumbi.forEach(b => {
+            if (b.innerText.charAt(0) === p.tacan) b.classList.add("tacno");
+        });
+        zivoti--;
+        document.getElementById("zivoti").innerText = zivoti > 0 ? "❤️ ".repeat(zivoti) : "💀 Game Over";
+        document.getElementById("feedback-tekst").innerText = netacnePoruke[Math.floor(Math.random() * netacnePoruke.length)] + ` Tačan odgovor je pod [${p.tacan}].`;
+        document.getElementById("feedback-tekst").style.color = "var(--crvena)";
+    }
+    document.getElementById("dalje-gumb").style.display = "block";
+}
+
+function sljedecePitanje() {
+    if (zivoti <= 0) {
+        alert("Izgubio si sve živote! Pokušaj ponovo.");
+        restartKviza();
+        return;
+    }
+    
+    trenutniIndeks++;
+    if (trenutniIndeks < pitanja.length) {
+        prikaziPitanje();
+    } else {
+        alert("🎉 Čestitamo! Uspješno pređen kviz!");
+        restartKviza();
+    }
+}
+
+function restartKviza() {
+    zivoti = 3;
+    trenutniIndeks = 0;
+    pitanja.sort(() => Math.random() - 0.5);
+    document.getElementById("zivoti").innerText = "❤️ ❤️ ❤️";
+    prikaziPitanje();
+}
+
+prikaziPitanje();
+</script>
+</body>
+</html>
